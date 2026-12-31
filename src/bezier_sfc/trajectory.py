@@ -9,7 +9,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .bezier import bernstein_basis, derivative_matrix
-from .search import Circle
+from .search import Obstacle
 
 
 @dataclass(frozen=True)
@@ -17,7 +17,7 @@ class PiecewiseBezier:
     """Bézier segments joined in time.
 
     Attributes:
-        control_points: Array of shape ``(segments, degree + 1, 2)``.
+        control_points: Array of shape ``(segments, degree + 1, dimension)``.
         durations: Duration of every segment [s].
     """
 
@@ -54,7 +54,7 @@ class PiecewiseBezier:
         """Acceleration [m/s^2]."""
         return self.evaluate(t, 2)
 
-    def clearance(self, obstacles: Sequence[Circle], samples: int = 1000) -> float:
+    def clearance(self, obstacles: Sequence[Obstacle], samples: int = 1000) -> float:
         """Smallest sampled distance to an obstacle [m]; negative means collision."""
         if not obstacles:
             return float("inf")

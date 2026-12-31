@@ -2,10 +2,10 @@
 
 from .corridor import Corridor
 from .planner import PlannerConfig, PlanningError, PlanResult, plan
-from .search import Circle
+from .search import Circle, Sphere
 from .trajectory import PiecewiseBezier
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "Circle",
@@ -14,5 +14,6 @@ __all__ = [
     "PlanResult",
     "PlannerConfig",
     "PlanningError",
+    "Sphere",
     "plan",
 ]

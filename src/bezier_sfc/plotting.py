@@ -10,9 +10,11 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.patches import Circle as CirclePatch
 from matplotlib.patches import Polygon
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from scipy.spatial import ConvexHull
 
 from .planner import PlanResult
-from .search import Circle
+from .search import Circle, Sphere
 
 BLUE, ORANGE, RED, TEAL = "#1f6fb4", "#e08214", "#d1495b", "#2a9d8f"
 
@@ -60,6 +62,53 @@ def plot_stages(result: PlanResult, obstacles: Sequence[Circle]) -> Figure:
     return figure
 
 
+def draw_volume(
+    ax, result: PlanResult, obstacles: Sequence[Sphere], until: float | None = None
+) -> None:
+    """Draw a 3D result up to time ``until`` [s] on 3D axes.
+
+    Only the spheres within a metre of the trajectory are shown.
+    """
+    curve = result.trajectory
+    path = curve.position(np.linspace(0.0, curve.duration, 400))
+    turn, tilt = np.mgrid[0 : 2 * np.pi : 17j, 0 : np.pi : 9j]
+    ball = np.array([np.cos(turn) * np.sin(tilt), np.sin(turn) * np.sin(tilt), np.cos(tilt)])
+    for obstacle in obstacles:
+        if np.linalg.norm(path - obstacle.center, axis=1).min() < obstacle.radius + 1.0:
+            surface = obstacle.center[:, None, None] + obstacle.radius * ball
+            ax.plot_surface(*surface, color=RED, alpha=0.35, lw=0, zorder=1)
+    for corridor in result.corridors:
+        for polygon in _faces(corridor.vertices()):
+            face = Poly3DCollection([polygon], zorder=2)
+            face.set(facecolor=TEAL, alpha=0.05)
+            ax.add_collection3d(face)
+            ax.plot(*np.vstack([polygon, polygon[:1]]).T, color=TEAL, lw=0.7, alpha=0.6, zorder=2)
+    end = curve.duration if until is None else until
+    ax.plot(*path.T, color=BLUE, lw=1, alpha=0.35, zorder=5)
+    ax.plot(*curve.position(np.linspace(0.0, end, 400)).T, color=BLUE, lw=3, zorder=6)
+    ax.plot(*result.waypoints.T, "--o", color=ORANGE, ms=3.5, lw=1.1, zorder=4)
+    ax.plot(*path[:1].T, "o", color="black", ms=7, zorder=7)
+    ax.plot(*path[-1:].T, "s", color="black", ms=7, zorder=7)
+    ax.set(xlabel="x [m]", ylabel="y [m]", zlabel="z [m]")
+    ax.set_aspect("equal")
+
+
+def _faces(points: np.ndarray) -> list[np.ndarray]:
+    """Polygons that bound the convex hull of ``points``, each in drawing order."""
+    if len(points) == 0:
+        return []
+    hull = ConvexHull(points)
+    faces = []
+    for plane in np.unique(np.round(hull.equations, 6), axis=0):
+        corners = points[np.abs(points @ plane[:3] + plane[3]) < 1e-5]
+        if len(corners) < 3:
+            continue
+        spokes = corners - corners.mean(axis=0)
+        across = np.cross(plane[:3], spokes[0])
+        faces.append(corners[np.argsort(np.arctan2(spokes @ across, spokes @ spokes[0]))])
+    return faces
+
+
 def plot_profiles(result: PlanResult) -> Figure:
     """Velocity and acceleration over time, with dotted lines at the joints."""
     curve = result.trajectory
@@ -71,10 +120,10 @@ def plot_profiles(result: PlanResult) -> Figure:
     ):
         for joint in np.cumsum(curve.durations)[:-1]:
             ax.axvline(joint, color="0.75", lw=0.8, ls=":")
-        ax.plot(t, values[:, 0], color=ORANGE, lw=2, label="x")
-        ax.plot(t, values[:, 1], color=BLUE, lw=2, label="y")
+        for axis, name, color in zip(values.T, "xyz", (ORANGE, BLUE, TEAL), strict=False):
+            ax.plot(t, axis, color=color, lw=2, label=name)
         ax.set(xlabel="Time [s]", ylabel=label)
-        ax.legend(frameon=False, ncols=2)
+        ax.legend(frameon=False, ncols=3)
         ax.grid(alpha=0.2)
         ax.spines[["top", "right"]].set_visible(False)
     return figure

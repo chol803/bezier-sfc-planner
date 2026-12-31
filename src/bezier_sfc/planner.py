@@ -11,7 +11,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from .corridor import Corridor, build_corridor
 from .qp import solve_trajectory_qp
-from .search import Circle, find_path, thin_path
+from .search import Obstacle, find_path, thin_path
 from .trajectory import PiecewiseBezier
 
 
@@ -33,8 +33,8 @@ class PlannerConfig:
         waypoint_spacing: Straight-line distance per waypoint kept from the path [m].
         grid_resolution: Cell size of the A* grid [m].
         path_clearance: Distance the A* path keeps from the obstacles [m].
-        corridor_radius: Distance from the seed to the faces of the base polygon [m].
-        corridor_sides: Number of faces of the base polygon.
+        corridor_radius: Distance from the seed to the faces of the base shape [m].
+        corridor_sides: Number of faces of the base polygon (2D only).
         margin: Distance the trajectory keeps from the obstacles [m].
         bounds: (lower, upper) corners of the search area; None derives them.
         osqp: Extra keyword arguments for ``osqp.OSQP.setup``.
@@ -80,25 +80,29 @@ class PlanResult:
 def plan(
     start: ArrayLike,
     goal: ArrayLike,
-    obstacles: Sequence[Circle],
+    obstacles: Sequence[Obstacle],
     config: PlannerConfig | None = None,
     *,
-    start_velocity: ArrayLike | None = (0.0, 0.0),
+    start_velocity: ArrayLike | None = 0.0,
     goal_velocity: ArrayLike | None = None,
     start_acceleration: ArrayLike | None = None,
     goal_acceleration: ArrayLike | None = None,
 ) -> PlanResult:
     """Plan a minimum-jerk trajectory from ``start`` to ``goal``.
 
-    End velocities and accelerations set to None are left free.
+    Two coordinates plan in the plane around circles, three plan in space around spheres.
+    End velocities and accelerations set to None are left free, and a single number applies to
+    every axis.
 
     Raises:
         PlanningError: If A* finds no path or the QP has no solution.
     """
     config = config or PlannerConfig()
     start, goal = np.asarray(start, dtype=float), np.asarray(goal, dtype=float)
-    if start.shape != (2,) or goal.shape != (2,):
-        raise ValueError("start and goal must be 2-vectors")
+    if start.shape != goal.shape or start.shape not in ((2,), (3,)):
+        raise ValueError("start and goal must both be 2-vectors or both be 3-vectors")
+    if any(obstacle.dimension != len(start) for obstacle in obstacles):
+        raise ValueError("obstacles must be circles in 2D and spheres in 3D")
 
     clock = [time.perf_counter()]
     path = find_path(
@@ -131,7 +135,7 @@ def plan(
         config.degree,
         start,
         goal,
-        *(None if value is None else np.asarray(value, dtype=float) for value in ends),
+        *(None if value is None else np.broadcast_to(value, start.shape) for value in ends),
         osqp_options=config.osqp,
     )
     clock.append(time.perf_counter())

@@ -106,15 +106,23 @@ def main() -> None:
     print(f"clearance   {result.clearance:.3f} m")
     print(f"planning    {1e3 * sum(result.timings.values()):.0f} ms")
 
+    story = list(storyboard(result, obstacles, args.frames))
     path = curve.position(np.linspace(0.0, curve.duration, 400))
-    near = [o for o in obstacles if np.linalg.norm(path - o.center, axis=1).min() < o.radius + 1]
+    # Show the spheres next to the flight and every sphere that cuts the corridor.
+    cutting = {id(frame["obstacle"]) for frame in story if "obstacle" in frame}
+    near = [
+        obstacle
+        for obstacle in obstacles
+        if id(obstacle) in cutting
+        or np.linalg.norm(path - obstacle.center, axis=1).min() < obstacle.radius + 1.0
+    ]
+    print(f"spheres     {len(near)} shown, {len(cutting)} of them cut the corridor")
     centers = np.array([o.center for o in near])
     lower, upper = centers.min(axis=0) - 0.5, centers.max(axis=0) + 0.5
 
     figure = plt.figure(figsize=(8.6, 3.9), dpi=180)
     ax = figure.add_axes((-0.25, -0.78, 1.5, 2.56), projection="3d", computed_zorder=False)
     label = figure.text(0.02, 0.93, "", fontsize=12, va="center", color="0.25")
-    story = list(storyboard(result, obstacles, args.frames))
     build = len(story) - args.frames
     # Back while the corridor is built, forth during the flight: the loop closes smoothly.
     azimuth = SWING * np.append(np.linspace(1, -1, build, False), np.linspace(-1, 1, args.frames))

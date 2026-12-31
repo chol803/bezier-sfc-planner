@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bezier-sfc-planner"
+version = "1.0.0"
+description = "Collision-free trajectories from Bézier curves inside safe flight corridors"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Jiwoong Choi", email = "chol803@kookmin.ac.kr" }]
+keywords = ["trajectory optimization", "Bézier curve", "safe flight corridor", "UAV", "motion planning"]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "osqp>=1.0"]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.8", "pillow"]
+dev = ["matplotlib>=3.8", "pillow", "pytest>=7", "ruff>=0.6"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bezier_sfc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "NPY"]

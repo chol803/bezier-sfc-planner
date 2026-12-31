@@ -9,7 +9,7 @@ obstacles, a safe flight corridor wraps it in convex polygons or polyhedra, and 
 Bézier trajectory is optimised inside the corridor.
 
 <p align="center">
-  <img src="docs/images/flight.gif" width="760" alt="Flight through a volume of 600 spheres inside a corridor of convex polyhedra">
+  <img src="docs/images/flight.webp" width="760" alt="A* waypoints, one dodecahedron per segment, the cuts made by the obstacles, and the flight through a volume of 600 spheres">
 </p>
 
 The same three steps in the plane:
@@ -61,7 +61,7 @@ result = plan((0, 0, 0), (0, 10, 0), [Sphere((1.0, 5.0, 0.5), 0.7)])
 | Example | What it shows |
 |---|---|
 | `python examples/quickstart.py` | A random field of 70 obstacles, with plots of every stage |
-| `python examples/animate_3d.py` | The 3D flight above |
+| `python examples/animate_3d.py` | The 3D animation above, step by step |
 | `python examples/monte_carlo.py` | Success rate and planning time over random fields |
 
 ## How it works

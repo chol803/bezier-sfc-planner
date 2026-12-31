@@ -96,7 +96,7 @@ def main() -> None:
     parser.add_argument("--obstacles", type=int, default=600)
     parser.add_argument("--seed", type=int, default=25)
     parser.add_argument("--frames", type=int, default=60, help="frames of the flight")
-    parser.add_argument("--output", type=Path, default=Path("flight.webp"))
+    parser.add_argument("--output", type=Path, default=Path("flight.avif"))
     args = parser.parse_args()
 
     obstacles = random_volume(args.obstacles, args.seed)
@@ -111,7 +111,7 @@ def main() -> None:
     centers = np.array([o.center for o in near])
     lower, upper = centers.min(axis=0) - 0.5, centers.max(axis=0) + 0.5
 
-    figure = plt.figure(figsize=(8.6, 3.9), dpi=90)
+    figure = plt.figure(figsize=(8.6, 3.9), dpi=180)
     ax = figure.add_axes((-0.25, -0.78, 1.5, 2.56), projection="3d", computed_zorder=False)
     label = figure.text(0.02, 0.93, "", fontsize=12, va="center", color="0.25")
     story = list(storyboard(result, obstacles, args.frames))
@@ -132,7 +132,7 @@ def main() -> None:
 
     durations = [CUT_MS if "obstacle" in frame else FRAME_MS for frame in story]
     durations[-1] = LAST_MS
-    options = {"quality": 60, "method": 6} if args.output.suffix == ".webp" else {}
+    options = {} if args.output.suffix == ".gif" else {"quality": 80}
     frames[0].save(
         args.output,
         save_all=True,

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bezier-sfc-planner"
-version = "1.0.0"
+version = "1.1.0"
 description = "Collision-free trajectories from Bézier curves inside safe flight corridors"
 readme = "README.md"
 requires-python = ">=3.10"

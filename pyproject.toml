@@ -14,8 +14,8 @@ keywords = ["trajectory optimization", "Bézier curve", "safe flight corridor", 
 dependencies = ["numpy>=1.24", "scipy>=1.10", "osqp>=1.0"]
 
 [project.optional-dependencies]
-plot = ["matplotlib>=3.8", "pillow"]
-dev = ["matplotlib>=3.8", "pillow", "pytest>=7", "ruff>=0.6"]
+plot = ["matplotlib>=3.8", "pillow>=11.3"]
+dev = ["matplotlib>=3.8", "pillow>=11.3", "pytest>=7", "ruff>=0.6"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bezier_sfc"]

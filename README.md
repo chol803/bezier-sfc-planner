@@ -9,7 +9,7 @@ obstacles, a safe flight corridor wraps it in convex polygons or polyhedra, and 
 Bézier trajectory is optimised inside the corridor.
 
 <p align="center">
-  <img src="docs/images/flight.webp" width="760" alt="A* waypoints, one dodecahedron per segment, the cuts made by the obstacles, and the flight through a volume of 600 spheres">
+  <img src="docs/images/flight.avif" width="760" alt="A* waypoints, one dodecahedron per segment, the cuts made by the obstacles, and the flight through a volume of 600 spheres">
 </p>
 
 The same planner in the plane:

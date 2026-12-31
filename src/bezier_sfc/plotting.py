@@ -13,6 +13,7 @@ from matplotlib.patches import Polygon
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from scipy.spatial import ConvexHull
 
+from .corridor import Corridor
 from .planner import PlanResult
 from .search import Circle, Sphere
 
@@ -71,18 +72,10 @@ def draw_volume(
     """
     curve = result.trajectory
     path = curve.position(np.linspace(0.0, curve.duration, 400))
-    turn, tilt = np.mgrid[0 : 2 * np.pi : 17j, 0 : np.pi : 9j]
-    ball = np.array([np.cos(turn) * np.sin(tilt), np.sin(turn) * np.sin(tilt), np.cos(tilt)])
-    for obstacle in obstacles:
-        if np.linalg.norm(path - obstacle.center, axis=1).min() < obstacle.radius + 1.0:
-            surface = obstacle.center[:, None, None] + obstacle.radius * ball
-            ax.plot_surface(*surface, color=RED, alpha=0.35, lw=0, zorder=1)
+    near = [o for o in obstacles if np.linalg.norm(path - o.center, axis=1).min() < o.radius + 1.0]
+    draw_spheres(ax, near)
     for corridor in result.corridors:
-        for polygon in _faces(corridor.vertices()):
-            face = Poly3DCollection([polygon], zorder=2)
-            face.set(facecolor=TEAL, alpha=0.05)
-            ax.add_collection3d(face)
-            ax.plot(*np.vstack([polygon, polygon[:1]]).T, color=TEAL, lw=0.7, alpha=0.6, zorder=2)
+        draw_polyhedron(ax, corridor)
     end = curve.duration if until is None else until
     ax.plot(*path.T, color=BLUE, lw=1, alpha=0.35, zorder=5)
     ax.plot(*curve.position(np.linspace(0.0, end, 400)).T, color=BLUE, lw=3, zorder=6)
@@ -91,6 +84,26 @@ def draw_volume(
     ax.plot(*path[-1:].T, "s", color="black", ms=7, zorder=7)
     ax.set(xlabel="x [m]", ylabel="y [m]", zlabel="z [m]")
     ax.set_aspect("equal")
+
+
+def draw_spheres(ax, spheres: Sequence[Sphere], color: str = RED, alpha: float = 0.35) -> None:
+    """Draw spheres on 3D axes."""
+    turn, tilt = np.mgrid[0 : 2 * np.pi : 17j, 0 : np.pi : 9j]
+    ball = np.array([np.cos(turn) * np.sin(tilt), np.sin(turn) * np.sin(tilt), np.cos(tilt)])
+    for sphere in spheres:
+        surface = sphere.center[:, None, None] + sphere.radius * ball
+        ax.plot_surface(*surface, color=color, alpha=alpha, lw=0, zorder=1)
+
+
+def draw_polyhedron(
+    ax, corridor: Corridor, color: str = TEAL, alpha: float = 0.05, lw: float = 0.7
+) -> None:
+    """Draw one 3D corridor cell, its faces filled and its edges outlined."""
+    for polygon in _faces(corridor.vertices()):
+        face = Poly3DCollection([polygon], zorder=2)
+        face.set(facecolor=color, alpha=alpha)
+        ax.add_collection3d(face)
+        ax.plot(*np.vstack([polygon, polygon[:1]]).T, color=color, lw=lw, alpha=0.6, zorder=2)
 
 
 def _faces(points: np.ndarray) -> list[np.ndarray]:

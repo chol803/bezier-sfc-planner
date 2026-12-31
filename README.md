@@ -12,7 +12,7 @@ Bézier trajectory is optimised inside the corridor.
   <img src="docs/images/flight.webp" width="760" alt="A* waypoints, one dodecahedron per segment, the cuts made by the obstacles, and the flight through a volume of 600 spheres">
 </p>
 
-The same three steps in the plane:
+The same planner in the plane:
 
 <p align="center">
   <img src="docs/images/stages.png" width="860" alt="A* waypoints, safe flight corridor and final trajectory through 70 obstacles">
